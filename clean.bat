@@ -1,6 +1,6 @@
 @echo off
 :: ============================================================
-::  Clean LaTeX auxiliary files (keeps main.pdf and sources)
+::  Clean LaTeX auxiliary files (keeps the PDF and sources)
 ::  Usage:  clean.bat
 ::  Also cleans per-chapter aux files produced by \include
 ::  (texfile\*.aux).
@@ -29,5 +29,5 @@ del /q *.bak 2>nul
 del /q texfile\*.aux 2>nul
 del /q texfile\*.log 2>nul
 
-echo Cleanup done. main.pdf and sources kept.
+echo Cleanup done. PDF and sources kept.
 pause

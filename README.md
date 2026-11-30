@@ -11,26 +11,29 @@
 	- 操作教程
 	- 总结展望
 - 章节使用 `\include` 引入：每章自动从新页开始（软著要求），并支持 `\includeonly` 单独编译某一章（大幅提速）
-- 样式配置集中在 `softcopyright.sty`，主文件 `main.tex` 保留软件信息配置、文档结构与内容
+- 样式配置集中在 `softcopyright.sty`，主文件 `softcopyright-main.tex` 保留软件信息配置、文档结构与内容
 - `hyperref` 超链接支持：PDF 目录、交叉引用、URL 可点击跳转
 - 参考文献支持 GB/T 7714-2015 规范，内置两套方案（biblatex+biber / bibtex），切换只需改一行注释
 - `\upcite{}` 命令生成右上角参考文献标注
 - 长表格 `longtable` 支持：单元格内断行、跨页自动换页并重复表头
-- 一键编译脚本：Windows `compile.bat`、macOS `compile.command`、Linux `compile.sh`、跨平台 `latexmk`
+- 一键编译脚本：Windows `compile.bat`、macOS `compile.command`、Linux `compile.sh`（支持双击 /“以程序运行”）、跨平台 `latexmk`
+- 独立清理脚本 `clean.sh` / `clean.bat`：一键删除编译中间产物，保留 PDF 与源码
 - 适合直接用于著作权登记材料
 
 
 ## 目录结构
 
 ```
-├── main.tex                # 主文件，编译入口（软件信息、文档结构与内容）
+├── softcopyright-main.tex  # 主文件，编译入口（软件信息、文档结构与内容）
+├── softcopyright-main.pdf  # 编译产物示例（由脚本生成）
 ├── softcopyright.sty       # 全部样式/宏包配置（字体、字号、参考文献方案等）
 ├── refs.bib                # 参考文献数据库（示例）
 ├── .latexmkrc              # latexmk 跨平台配置（自动多遍编译 + 清理）
 ├── compile.bat             # 一键编译脚本（Windows）
 ├── clean.bat               # 清理中间文件脚本（Windows）
-├── compile.sh              # 一键编译脚本（Linux/macOS 终端）
-├── compile.command         # 一键编译脚本（macOS 双击）
+├── compile.sh              # 一键编译脚本（Linux/macOS，支持 GUI“以程序运行”）
+├── compile.command         # macOS 双击入口（转发到 compile.sh）
+├── clean.sh                # 清理中间文件脚本（Linux/macOS）
 ├── texfile/
 │   ├── 1_introduction.tex  # 软件概述
 │   ├── 2_operation.tex     # 操作教程
@@ -39,6 +42,8 @@
 ├── LICENSE
 ├── README.md
 ```
+
+> **主文件命名**：主文件采用 `name-main.tex` 形式（当前为 `softcopyright-main.tex`），比 `main.tex` 更易被编辑器识别，也便于同一工作区区分多个项目。Linux/macOS 脚本会自动查找根目录下唯一的 `*-main.tex`，重命名主文件后无需修改脚本；Windows 的 `compile.bat` 需同步修改顶部的 `TEXFILE` / `BASENAME` 两行。
 
 
 
@@ -72,44 +77,65 @@ compile.bat          # 编译 + 清理中间文件
 compile.bat keep     # 编译 + 保留中间文件（排查错误时用）
 ```
 
-> 任一步骤失败会暂停并报错，且 **不会清理日志**（`main.log` 保留供排查）。
+> 任一步骤失败会暂停并报错，且 **不会清理日志**（`softcopyright-main.log` 保留供排查）。
+> 单独清理中间文件可双击 `clean.bat`。
 
 ### 一键编译（macOS）
-双击 `compile.command` 即可在“终端”中编译；编译成功/失败后窗口会暂停等待按键。
-
-### 一键编译（Linux）
-双击 `compile.sh`（首次需在文件属性中勾选“允许作为程序执行”），或在终端执行：
+双击 `compile.command` 即可在“终端”中编译；结束后窗口会暂停等待回车。该文件只是入口，实际逻辑统一由 `compile.sh` 处理，因此参数与 Linux 完全一致：
 
 ```sh
-./compile.sh          # 编译
-./compile.sh clean    # 一键清理中间文件（保留 main.pdf）
+./compile.command          # 编译 + 清理中间文件
+./compile.command keep     # 编译 + 保留中间文件
+./compile.command clean    # 仅清理中间文件
 ```
+
+### 一键编译（Linux，支持“以程序运行”）
+`compile.sh` 已带可执行权限。在文件管理器（GNOME Files / Dolphin / Nautilus 等）中 **右键 → “以程序运行”**（部分环境可直接双击）即可编译；脚本检测到没有终端时会自动打开终端窗口，结束后等待回车，不会一闪而过。也可以在终端执行：
+
+```sh
+./compile.sh            # 编译 PDF，成功后自动清理中间文件
+./compile.sh keep       # 编译 PDF，保留中间文件（排查错误时用）
+./compile.sh clean      # 仅清理中间文件（保留 PDF 与源码）
+./compile.sh watch      # 持续监视，保存源文件后自动重编译（Ctrl+C 退出）
+./compile.sh --help     # 查看帮助
+```
+
+单独清理（等价于 `./compile.sh clean`）：
+
+```sh
+./clean.sh              # 清理中间文件，保留 PDF 与源码
+./clean.sh --all        # 彻底清理，连 PDF 一起删除
+```
+
+> 若从文件管理器运行时提示“不受信任 / 未允许执行”，在文件属性中勾选“允许作为程序执行”，或执行一次 `chmod +x compile.sh clean.sh`。
+> 脚本会自动查找根目录下唯一的 `*-main.tex`；用 `MAIN_TEX=文件名 ./compile.sh` 可显式指定主文件。在脚本或 CI 中不希望自动弹终端时，设置 `LATEX_NO_TERM=1`。
 
 ### 跨平台编译（latexmk，推荐）
 安装 TeX Live / MacTeX 后自带 latexmk。在项目根目录终端执行：
 
 ```sh
-latexmk main.tex        # 编译：自动判断需要几遍（目录、交叉引用、参考文献）
-latexmk -c              # 一键清理中间文件（保留 main.pdf）
-latexmk -C              # 彻底清理（连 main.pdf 一起删除）
-latexmk -pvc main.tex   # 持续监视，文件变化自动重编译（编写时用）
+latexmk                       # 编译：自动判断需要几遍（目录、交叉引用、参考文献）
+latexmk softcopyright-main.tex  # 显式指定主文件
+latexmk -c                    # 一键清理中间文件（保留 PDF 与源码）
+latexmk -C                    # 彻底清理（连 PDF 一起删除）
+latexmk -pvc                  # 持续监视，文件变化自动重编译（编写时用）
 ```
 
-`.latexmkrc` 已配置好 XeLaTeX 引擎与 biber/bibtex 自动检测，无需手工指定。
+`.latexmkrc` 已配置好 XeLaTeX 引擎、biber/bibtex 自动检测，并把默认主文件指向 `*-main.tex`，因此无需手工指定文件名。
 
 ### 手动编译
 1. 安装 XeLaTeX（推荐 TeX Live 或 MacTeX 套件）
-2. 编辑 `main.tex` 及 `texfile/` 下各章节内容
+2. 编辑 `softcopyright-main.tex` 及 `texfile/` 下各章节内容
 3. 终端运行：
 	 ```
-	 xelatex main.tex
-	 biber  main         # 若使用 biblatex 方案；bibtex 方案则运行 bibtex main
-	 xelatex main.tex
-	 xelatex main.tex
+	 xelatex softcopyright-main.tex
+	 biber   softcopyright-main   # 若使用 biblatex 方案；bibtex 方案则运行 bibtex softcopyright-main
+	 xelatex softcopyright-main.tex
+	 xelatex softcopyright-main.tex
 	 ```
 
 ### 单独编译某一章（编写时提速）
-`\include` 支持 `\includeonly`：只需在 `main.tex` 导言区取消注释一行，即可只编译指定章节，大幅缩短编译时间：
+`\include` 支持 `\includeonly`：只需在 `softcopyright-main.tex` 导言区取消注释一行，即可只编译指定章节，大幅缩短编译时间：
 
 ```latex
 \includeonly{texfile/2_operation}   % 只编译“操作教程”一章
@@ -154,7 +180,7 @@ latexmk -pvc main.tex   # 持续监视，文件变化自动重编译（编写时
 ```
 
 - 文献条目写入 `refs.bib`（已含图书/期刊/网络资源三种示例）
-- 未被引用的条目不会出现在参考文献列表中；如需全部列出，在 `main.tex` 参考文献部分加一行 `\nocite{*}`
+- 未被引用的条目不会出现在参考文献列表中；如需全部列出，在 `softcopyright-main.tex` 参考文献部分加一行 `\nocite{*}`
 - 参考文献宏包与 `\upcite` 的冲突已处理：方案 A 下 `\upcite` 由 gbt7714 样式内置，模板仅在未内置时自动补一个兜底定义
 
 ## 表格：单元格断行与跨页
@@ -192,9 +218,9 @@ latexmk -pvc main.tex   # 持续监视，文件变化自动重编译（编写时
 - 模板仅供参考，具体格式请结合实际登记要求调整
 - 正文每个 `\section`（编号章节）将自动从新页开始；`\section*`（无编号章节）不会自动分页，需手动 `\newpage`
 - `\upcite{}` 命令可将参考文献标注显示为右上角上标
-- 修订记录表格行数：在 `main.tex` 中搜索 `空行`，复制或删除以 `& & & \\ \hline` 结尾的行即可
+- 修订记录表格行数：在 `softcopyright-main.tex` 中搜索 `空行`，复制或删除以 `& & & \\ \hline` 结尾的行即可
 - 表格列宽已在 `\textwidth` 内精确适配，修改列宽时注意总宽度不要超过 `15.4cm`
-- 软件名称、版本号、作者在 `main.tex` 中直接修改
+- 软件名称、版本号、作者在 `softcopyright-main.tex` 中直接修改
 - `compile.bat` / `clean.bat` 请保持 ASCII（英文）内容：`cmd.exe` 按系统代码页解析批处理，UTF-8 中文会造成命令错乱
 - 如遇格式或编译问题，欢迎 issue 讨论
 

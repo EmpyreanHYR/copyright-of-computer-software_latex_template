@@ -1,51 +1,210 @@
 #!/usr/bin/env bash
 # ============================================================
-#  Linux/macOS 一键编译脚本（基于 latexmk）
+#  Linux 一键编译脚本（基于 latexmk）
 #
 #  用法：
-#    - Linux 桌面：双击本文件（首次需在文件属性中勾选“允许作为
-#      程序执行”，或右键 -> 运行）；也可在终端执行 ./compile.sh
-#    - macOS：建议双击同目录下的 compile.command（Finder 中
-#      双击即可在“终端”中运行），本脚本内容与之相同
-#    - 参数：./compile.sh clean  一键清理中间文件（保留 main.pdf）
+#    ./compile.sh            编译 PDF，成功后自动清理中间文件
+#    ./compile.sh keep       编译 PDF，保留中间文件（排查错误）
+#    ./compile.sh clean      仅清理中间文件（保留 PDF 与源码）
+#    ./compile.sh watch      持续监视，源文件变化时自动重编译
+#    ./compile.sh -h         显示帮助
 #
-#  依赖：TeX Live / MacTeX（含 latexmk、xelatex、biber）
+#  图形界面使用：
+#    在文件管理器中右键本文件 -> “以程序运行”（或双击，取决于
+#    桌面环境设置）。脚本检测到没有终端时会自动打开终端窗口运行，
+#    结束后等待回车，方便查看编译结果。
+#
+#  主文件自动识别：
+#    优先使用环境变量 MAIN_TEX 指定的文件，否则自动查找根目录下
+#    唯一的 *-main.tex（当前为 softcopyright-main.tex）。
+#
+#  依赖：TeX Live（latexmk、xelatex、biber 或 bibtex）
 # ============================================================
 
 set -u
-cd "$(dirname "$0")" || exit 1
 
-info()  { printf '\033[36m==> %s\033[0m\n' "$*"; }
-error() { printf '\033[31m[错误] %s\033[0m\n' "$*" >&2; }
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+cd "$SCRIPT_DIR" || exit 1
 
-# ---------- 清理模式 ----------
-if [ "${1:-}" = "clean" ]; then
-    info "latexmk -c 清理中间文件（保留 main.pdf）..."
-    latexmk -c main.tex
-    info "清理完成。"
-    read -r -p "按回车键退出..."
-    exit 0
+# ---------- 彩色输出（仅终端中启用） ----------
+if [ -t 1 ]; then
+	C_INFO=$'\033[36m'; C_OK=$'\033[32m'; C_ERR=$'\033[31m'; C_RESET=$'\033[0m'
+else
+	C_INFO=; C_OK=; C_ERR=; C_RESET=
+fi
+info()  { printf '%s==> %s%s\n' "$C_INFO" "$*" "$C_RESET"; }
+ok()    { printf '%s[OK] %s%s\n' "$C_OK" "$*" "$C_RESET"; }
+error() { printf '%s[错误] %s%s\n' "$C_ERR" "$*" "$C_RESET" >&2; }
+
+usage() {
+	cat <<'EOF'
+用法: ./compile.sh [选项]
+
+  (无参数)    编译 PDF，成功后清理中间文件
+  keep        编译 PDF，保留中间文件（排查错误时用）
+  clean       仅清理中间文件（保留 PDF 与源码）
+  watch       持续监视，源文件变化时自动重编译（Ctrl+C 退出）
+  -h, --help  显示本帮助
+
+环境变量:
+  MAIN_TEX=文件名   指定主文件（默认自动查找 *-main.tex）
+  LATEX_NO_TERM=1   禁止自动打开终端窗口（用于脚本/CI）
+EOF
+}
+
+# ---------- 在图形界面“以程序运行”时自动打开终端 ----------
+# 文件管理器直接运行脚本时没有终端，输出会丢失；这里重新在终端
+# 模拟器中启动自身。已在终端中、无图形环境或用户禁用时直接运行。
+relaunch_in_terminal() {
+	[ "${LATEX_SCRIPT_RELAUNCHED:-0}" = "1" ] && return 0
+	# 已在终端中（或标准输入/输出连接到终端）时无需重开窗口
+	if [ -t 0 ] || [ -t 1 ]; then return 0; fi
+	[ -n "${LATEX_NO_TERM:-}" ] && return 0
+	if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+		return 0
+	fi
+
+	local term
+	for term in x-terminal-emulator gnome-terminal konsole xfce4-terminal \
+	            mate-terminal tilix xterm; do
+		command -v "$term" >/dev/null 2>&1 || continue
+		export LATEX_SCRIPT_RELAUNCHED=1
+		case "$term" in
+			gnome-terminal)
+				exec "$term" -- bash "$SCRIPT_DIR/$(basename -- "$0")" "$@" ;;
+			*)
+				exec "$term" -e bash "$SCRIPT_DIR/$(basename -- "$0")" "$@" ;;
+		esac
+	done
+	# 没有可用的终端模拟器：继续在当前环境运行
+}
+
+relaunch_in_terminal "$@"
+
+# 图形界面启动的窗口结束后需要停留，避免闪退看不到结果
+pause_if_needed() {
+	if [ "${LATEX_SCRIPT_RELAUNCHED:-0}" = "1" ] && [ -t 0 ]; then
+		printf '\n按回车键退出...'
+		read -r _ || true
+	fi
+}
+
+# ---------- 自动识别主文件 ----------
+find_main() {
+	if [ -n "${MAIN_TEX:-}" ]; then
+		if [ ! -f "$MAIN_TEX" ]; then
+			error "MAIN_TEX 指定的文件不存在：$MAIN_TEX"
+			return 1
+		fi
+		printf '%s\n' "$MAIN_TEX"
+		return 0
+	fi
+
+	local f found=()
+	for f in ./*-main.tex; do
+		[ -e "$f" ] || continue
+		found+=("${f#./}")
+	done
+
+	if [ "${#found[@]}" -eq 1 ]; then
+		printf '%s\n' "${found[0]}"
+		return 0
+	fi
+	if [ "${#found[@]}" -gt 1 ]; then
+		error "根目录存在多个 *-main.tex：${found[*]}"
+		error "请用 MAIN_TEX=文件名 ./compile.sh 指定主文件。"
+		return 1
+	fi
+	# 兼容旧命名
+	if [ -f main.tex ]; then
+		printf 'main.tex\n'
+		return 0
+	fi
+
+	error "未找到主文件（*-main.tex），请确认当前目录是模板根目录。"
+	return 1
+}
+
+# ---------- 参数解析 ----------
+MODE="compile-clean"
+case "${1:-}" in
+	"")            MODE="compile-clean" ;;
+	keep|--keep)   MODE="compile-keep" ;;
+	clean|--clean) MODE="clean" ;;
+	watch|--watch|-pvc) MODE="watch" ;;
+	-h|--help)     usage; pause_if_needed; exit 0 ;;
+	*)
+		error "未知参数：$1"
+		usage
+		pause_if_needed
+		exit 2
+		;;
+esac
+
+# ---------- 仅清理：交给 clean.sh ----------
+if [ "$MODE" = "clean" ]; then
+	if [ -f "$SCRIPT_DIR/clean.sh" ]; then
+		exec bash "$SCRIPT_DIR/clean.sh"
+	fi
+	error "未找到 clean.sh。"
+	pause_if_needed
+	exit 1
 fi
 
-# ---------- 检查 latexmk ----------
+# ---------- 检查编译环境 ----------
 if ! command -v latexmk >/dev/null 2>&1; then
-    error "未找到 latexmk，请先安装 TeX Live / MacTeX："
-    error "  macOS: https://tug.org/mactex/  或  brew install --cask mactex"
-    error "  Linux: sudo apt install texlive-full   (或 texlive-xetex texlive-latex-extra biber)"
-    read -r -p "按回车键退出..."
-    exit 1
+	error "未找到 latexmk，请先安装 TeX Live："
+	error "  Debian/Ubuntu: sudo apt install texlive-full"
+	error "  Fedora:        sudo dnf install texlive-scheme-full"
+	error "  Arch:          sudo pacman -S texlive-most biber"
+	pause_if_needed
+	exit 1
 fi
+if ! command -v xelatex >/dev/null 2>&1; then
+	error "未找到 xelatex，请安装完整 TeX Live（含 XeLaTeX）。"
+	pause_if_needed
+	exit 1
+fi
+
+MAIN_TEX="$(find_main)" || { pause_if_needed; exit 1; }
+BASENAME="${MAIN_TEX%.tex}"
+PDF_NAME="${BASENAME}.pdf"
 
 # ---------- 编译 ----------
-info "开始编译（latexmk 自动多遍编译并处理参考文献，稍候）..."
-latexmk -xelatex -synctex=1 -interaction=nonstopmode -halt-on-error main.tex
-status=$?
-if [ "$status" -ne 0 ]; then
-    error "编译失败！请查看 main.log 定位错误（日志已保留，未被清理）。"
-    read -r -p "按回车键退出..."
-    exit "$status"
+info "主文件：$MAIN_TEX"
+
+if [ "$MODE" = "watch" ]; then
+	info "持续监视模式：保存源文件后自动重编译（Ctrl+C 退出）..."
+	latexmk -xelatex -synctex=1 -interaction=nonstopmode -pvc "$MAIN_TEX"
+	status=$?
+	pause_if_needed
+	exit "$status"
 fi
 
-info "编译成功：main.pdf"
-read -r -p "按回车键退出..."
+info "开始编译（latexmk 自动多遍编译并处理参考文献，请稍候）..."
+latexmk -xelatex -synctex=1 -interaction=nonstopmode -halt-on-error "$MAIN_TEX"
+status=$?
+
+if [ "$status" -ne 0 ]; then
+	error "编译失败！请查看 ${BASENAME}.log 定位错误（日志已保留，未被清理）。"
+	pause_if_needed
+	exit "$status"
+fi
+
+if [ ! -f "$PDF_NAME" ]; then
+	error "编译过程未报错，但未生成 ${PDF_NAME}。"
+	pause_if_needed
+	exit 1
+fi
+
+# ---------- 成功后清理 ----------
+if [ "$MODE" = "compile-clean" ] && [ -f "$SCRIPT_DIR/clean.sh" ]; then
+	info "编译成功，正在清理中间文件..."
+	bash "$SCRIPT_DIR/clean.sh" --no-pause
+elif [ "$MODE" = "compile-keep" ]; then
+	info "keep 模式：中间文件已保留。"
+fi
+
+ok "编译成功：$SCRIPT_DIR/$PDF_NAME"
+pause_if_needed
 exit 0

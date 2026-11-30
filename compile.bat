@@ -9,16 +9,19 @@ setlocal
 ::    xelatex -> biber/bibtex (bibliography) -> xelatex -> xelatex
 ::  If ANY step fails, the script pauses with an error and KEEPS
 ::  all log files (never runs the cleanup), so you can inspect
-::  main.log to find the problem.
+::  softcopyright-main.log to find the problem.
 ::  Requires: xelatex + biber (or bibtex) from TeX Live / MiKTeX
+::
+::  Main file is softcopyright-main.tex. If you rename it, update
+::  TEXFILE / BASENAME below accordingly.
 ::
 ::  NOTE: keep this file ASCII-only (no Chinese). cmd.exe parses
 ::  batch files with the system codepage, and UTF-8 Chinese bytes
 ::  would corrupt the commands.
 :: ============================================================
 
-set "TEXFILE=main.tex"
-set "BASENAME=main"
+set "TEXFILE=softcopyright-main.tex"
+set "BASENAME=softcopyright-main"
 
 echo.
 echo ========================================

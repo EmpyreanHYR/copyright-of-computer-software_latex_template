@@ -2,14 +2,14 @@
 %  softcopyright.sty —— 计算机软件著作权说明书样式配置
 %
 %  本文件集中了模板的全部导言区配置（宏包、字体、字号、版面、
-%  标题格式、页眉、参考文献等），由 main.tex 通过
+%  标题格式、页眉、参考文献等），由 softcopyright-main.tex 通过
 %  \usepackage{softcopyright} 加载。
 %
-%  修改模板样式时请优先修改本文件；main.tex 只保留文档结构与内容。
+%  修改模板样式时请优先修改本文件；softcopyright-main.tex 只保留文档结构与内容。
 %
 %  主要可配置项：
 %    - 参考文献方案（biblatex 或 bibtex）：见“9. 参考文献方案”一节
-%    - 软件名称 / 版本号 / 作者等信息请在主文件 main.tex 中配置
+%    - 软件名称 / 版本号 / 作者等信息请在主文件 softcopyright-main.tex 中配置
 % ============================================================
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{softcopyright}[2025/07/01 v1.0 Software copyright manual style]
@@ -201,7 +201,7 @@
 % ---- 方案 B（备选）：bibtex + gbt7714 宏包（natbib 接口）----
 % 需要 TeX Live 自带的 gbt7714 宏包（含 gbt7714-numerical.bst）。
 % 如需切换：注释掉上面方案 A 的两行，并取消下面一行的注释。
-% \bibliographystyle 与 \bibliography 由 main.tex 参考文献部分统一处理。
+% \bibliographystyle 与 \bibliography 由 softcopyright-main.tex 参考文献部分统一处理。
 % \usepackage[sort&compress]{gbt7714}
 
 % \upcite 兜底定义：仅当所选参考文献方案未内置 \upcite 时才定义

@@ -32,5 +32,5 @@ jobs:
           name: Release ${{ github.ref_name }}
           files: |
             ${{ env.ZIP_NAME }}
-            main.pdf
+            softcopyright-main.pdf
           generate_release_notes: true
