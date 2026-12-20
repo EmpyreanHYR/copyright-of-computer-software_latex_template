@@ -11,6 +11,9 @@
 %   Windows -> 宋体/黑体，macOS -> Songti SC，Linux -> Fandol
 % 请勿手写 fontset=windows 等硬编码，否则无法跨平台编译。
 \usepackage{softcopyright}
+% 可选配色：如需启用，将上一行替换为以下任一形式（默认保持黑白）：
+%   \usepackage[palette=macaron]{softcopyright}  % 马卡龙配色（兼容 palette=macron）
+%   \usepackage[palette=morandi]{softcopyright}  % 莫兰迪配色
 
 % ------------------------------------------------------------
 %  作者与版本信息（请在此处修改）
@@ -103,8 +106,8 @@
 	% ========== 目录 ==========
 	\newpage
 	\phantomsection
+	\pdfbookmark[1]{目录}{toc}  % 保留 PDF 书签，但不将“目录”写入目录列表
 	\section*{目录}
-	\addcontentsline{toc}{section}{目录}  % 手动添加到目录
 	\makeatletter
 	\@starttoc{toc}% 直接输出目录内容，避免覆盖 \tableofcontents 原始定义
 	\makeatother
@@ -124,7 +127,7 @@
 	\listoftables
 
 	% ========== 正文 ==========
-	% 使用 \include 引入章节（而非 \input）：
+	% 使用 \include 引入章节（相比 \input 有以下作用）：
 	%   1. \include 会在每个章节前后自动分页，符合软著说明书
 	%      每章从新页开始的要求（无需再手动写 \newpage）；
 	%   2. 配合文件头部的 \includeonly 可单独编译某一章，大幅

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # ============================================================
 #  Linux/macOS 清理 LaTeX 编译中间文件（保留 PDF 与源码）
 #
@@ -6,6 +6,9 @@
 #    ./clean.sh            清理中间文件（保留 PDF）
 #    ./clean.sh --all      彻底清理（连 PDF 一起删除）
 #    ./clean.sh -h         显示帮助
+#
+#  没有执行权限时可直接运行：
+#    sh clean.sh [选项]
 #
 #  图形界面中可右键本文件 -> “以程序运行”，脚本会自动打开
 #  终端窗口运行，结束后等待回车。
@@ -16,11 +19,19 @@
 
 set -u
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+case "$0" in
+	*/*) SCRIPT_PATH=${0%/*} ;;
+	*)   SCRIPT_PATH=. ;;
+esac
+SCRIPT_DIR="$(CDPATH= cd -P "$SCRIPT_PATH" && pwd)" || exit 1
+SCRIPT_NAME=${0##*/}
 cd "$SCRIPT_DIR" || exit 1
 
 if [ -t 1 ]; then
-	C_INFO=$'\033[36m'; C_OK=$'\033[32m'; C_ERR=$'\033[31m'; C_RESET=$'\033[0m'
+	C_INFO="$(printf '\033[36m')"
+	C_OK="$(printf '\033[32m')"
+	C_ERR="$(printf '\033[31m')"
+	C_RESET="$(printf '\033[0m')"
 else
 	C_INFO=; C_OK=; C_ERR=; C_RESET=
 fi
@@ -28,9 +39,36 @@ info()  { printf '%s==> %s%s\n' "$C_INFO" "$*" "$C_RESET"; }
 ok()    { printf '%s[OK] %s%s\n' "$C_OK" "$*" "$C_RESET"; }
 error() { printf '%s[错误] %s%s\n' "$C_ERR" "$*" "$C_RESET" >&2; }
 
+# ---------- 修复新设备或传输后丢失的启动属性 ----------
+repair_launch_properties() {
+	_fixed=0
+	for _file in "$SCRIPT_DIR/compile.sh" "$SCRIPT_DIR/clean.sh" \
+	             "$SCRIPT_DIR/compile.command"; do
+		[ -f "$_file" ] && [ ! -x "$_file" ] || continue
+		if chmod +x "$_file" 2>/dev/null; then
+			_fixed=1
+		fi
+	done
+
+	if [ "$(uname -s 2>/dev/null)" = "Darwin" ] &&
+	   command -v xattr >/dev/null 2>&1; then
+		for _file in "$SCRIPT_DIR" "$SCRIPT_DIR/compile.sh" \
+		             "$SCRIPT_DIR/clean.sh" "$SCRIPT_DIR/compile.command"; do
+			xattr -d com.apple.quarantine "$_file" 2>/dev/null || true
+		done
+	fi
+
+	if [ "$_fixed" -eq 1 ]; then
+		info "已恢复脚本执行权限，后续可直接运行或双击。"
+	fi
+}
+
+repair_launch_properties
+
 usage() {
 	cat <<'EOF'
 用法: ./clean.sh [选项]
+      sh clean.sh [选项]    （没有执行权限时使用）
 
   (无参数)    清理编译中间文件（保留 PDF 与源码）
   -a, --all   彻底清理（连 PDF 一起删除）
@@ -51,16 +89,15 @@ relaunch_in_terminal() {
 		return 0
 	fi
 
-	local term
-	for term in x-terminal-emulator gnome-terminal konsole xfce4-terminal \
-	            mate-terminal tilix xterm; do
-		command -v "$term" >/dev/null 2>&1 || continue
+	for _term in x-terminal-emulator gnome-terminal konsole xfce4-terminal \
+	             mate-terminal tilix xterm; do
+		command -v "$_term" >/dev/null 2>&1 || continue
 		export LATEX_SCRIPT_RELAUNCHED=1
-		case "$term" in
+		case "$_term" in
 			gnome-terminal)
-				exec "$term" -- bash "$SCRIPT_DIR/$(basename -- "$0")" "$@" ;;
+				exec "$_term" -- sh "$SCRIPT_DIR/$SCRIPT_NAME" "$@" ;;
 			*)
-				exec "$term" -e bash "$SCRIPT_DIR/$(basename -- "$0")" "$@" ;;
+				exec "$_term" -e sh "$SCRIPT_DIR/$SCRIPT_NAME" "$@" ;;
 		esac
 	done
 }
@@ -95,11 +132,10 @@ done
 # ---------- 清理 ----------
 removed=0
 remove_glob() {
-	local pat f
-	for pat in "$@"; do
-		for f in $pat; do
-			[ -e "$f" ] || continue
-			if rm -f -- "$f"; then
+	for _pattern in "$@"; do
+		for _file in $_pattern; do
+			[ -e "$_file" ] || continue
+			if rm -f "$_file"; then
 				removed=$((removed + 1))
 			fi
 		done

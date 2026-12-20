@@ -8,6 +8,7 @@
 %  修改模板样式时请优先修改本文件；softcopyright-main.tex 只保留文档结构与内容。
 %
 %  主要可配置项：
+%    - 配色方案（default / macaron / morandi）：见“0. 宏包选项”
 %    - 参考文献方案（biblatex 或 bibtex）：见“9. 参考文献方案”一节
 %    - 软件名称 / 版本号 / 作者等信息请在主文件 softcopyright-main.tex 中配置
 % ============================================================
@@ -17,11 +18,40 @@
 \makeatletter
 
 % ------------------------------------------------------------
-%  1. 基础宏包
+%  0. 宏包选项
+%     \usepackage[palette=macaron]{softcopyright}
+%     \usepackage[palette=morandi]{softcopyright}
+%     macron 为 macaron 的兼容别名；不传选项时保持默认黑白配色
+% ------------------------------------------------------------
+\def\softcopyright@palette{default}
+\DeclareOption{default}{\def\softcopyright@palette{default}}
+\DeclareOption{macaron}{\def\softcopyright@palette{macaron}}
+\DeclareOption{macron}{\def\softcopyright@palette{macaron}}
+\DeclareOption{morandi}{\def\softcopyright@palette{morandi}}
+\DeclareOption{palette=default}{\def\softcopyright@palette{default}}
+\DeclareOption{palette=macaron}{\def\softcopyright@palette{macaron}}
+\DeclareOption{palette=macron}{\def\softcopyright@palette{macaron}}
+\DeclareOption{palette=morandi}{\def\softcopyright@palette{morandi}}
+\DeclareOption*{%
+	\PackageWarningNoLine{softcopyright}{未知选项 `\CurrentOption'，已忽略}%
+}
+\ProcessOptions\relax
+
+% ------------------------------------------------------------
+%  1. 基础宏包与配色角色
 % ------------------------------------------------------------
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{xstring}
+
+% 语义化颜色名称：标题、链接、代码等统一引用这些名称，
+% 切换配色时只需重新定义这一组颜色。
+\definecolor{softprimary}{HTML}{000000}   % 各级标题、正文目录链接
+\definecolor{softsecondary}{HTML}{000000} % 次级标题
+\definecolor{softaccent}{HTML}{0000FF}    % URL、代码关键字
+\definecolor{softmuted}{HTML}{808080}     % 代码注释、行号
+\definecolor{softpale}{HTML}{FFFFFF}      % 浅色底（代码块、表头等）
+\definecolor{softrule}{HTML}{000000}      % 边框、分隔线
 
 % ------------------------------------------------------------
 %  2. 字体设置
@@ -99,11 +129,11 @@
 \usepackage{setspace}
 
 % 编号章节（正文 \section）自动从新页开始
-\titleformat{\section}{\newpage\hei\sanhao}{\thesection}{1em}{}
+\titleformat{\section}{\newpage\hei\sanhao\color{softprimary}}{\thesection}{1em}{}
 % 无编号章节（\section*）不加 \newpage，避免目录/图表清单出现空白页
-\titleformat{name=\section,numberless}{\hei\sanhao}{}{1em}{}
-\titleformat{\subsection}{\hei\sihao}{\thesubsection}{1em}{}
-\titleformat{\subsubsection}{\hei\xiaosihao}{\thesubsubsection}{1em}{}
+\titleformat{name=\section,numberless}{\hei\sanhao\color{softprimary}}{}{1em}{}
+\titleformat{\subsection}{\hei\sihao\color{softprimary}}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\hei\xiaosihao\color{softsecondary}}{\thesubsubsection}{1em}{}
 
 % 行间距（1.5 倍；setspace 对脚注/浮动体智能豁免）
 \onehalfspacing
@@ -125,6 +155,9 @@
 \usepackage{enumerate}
 \usepackage{verbatim}
 \usepackage{listings}
+% TikZ：支持绘制流程图、结构图等矢量图形
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
 % 代码环境默认配置（等宽字体、自动折行、行号与边框）
 \lstset{
 	basicstyle=\small\ttfamily,
@@ -132,12 +165,14 @@
 	breaklines=true,
 	breakatwhitespace=false,
 	numbers=left,
-	numberstyle=\tiny\color{gray},
+	numberstyle=\tiny\color{softmuted},
 	frame=single,
+	rulecolor=\color{softrule},
+	backgroundcolor=\color{softpale},
 	tabsize=4,
 	showstringspaces=false,
-	commentstyle=\color{gray},
-	keywordstyle=\color{blue}
+	commentstyle=\color{softmuted},
+	keywordstyle=\color{softaccent}
 }
 \usepackage{fancybox}
 \usepackage{fancyhdr}
@@ -147,6 +182,7 @@
 % for subfigure —— 使用 subcaption 替代 subfig/subfloat，后者与 subcaption 冲突
 \usepackage{caption}
 \usepackage{subcaption}
+\captionsetup{labelfont={color=softprimary}}
 
 % ------------------------------------------------------------
 %  7. 图表与文献标题的中文化
@@ -213,12 +249,52 @@
 % ------------------------------------------------------------
 \IfFileExists{upquote.sty}{\usepackage{upquote}}{}
 % 超链接支持 —— PDF 目录、交叉引用、URL 可点击跳转
-\usepackage[colorlinks=true,
-            linkcolor=black,
-            citecolor=black,
-            urlcolor=blue]{hyperref}
+\usepackage[colorlinks=true]{hyperref}
 % 优化 PDF 书签结构与层次，加速多遍编译收敛
 \usepackage{bookmark}
+
+% ---- 配色主题定义与切换 ----
+% 也支持在导言区直接调用：
+%   \UseDefaultPalette / \UseMacaronPalette / \UseMacronPalette / \UseMorandiPalette
+\@namedef{softcopyright@palette@default}{%
+	\definecolor{softprimary}{HTML}{000000}%
+	\definecolor{softsecondary}{HTML}{000000}%
+	\definecolor{softaccent}{HTML}{0000FF}%
+	\definecolor{softmuted}{HTML}{808080}%
+	\definecolor{softpale}{HTML}{FFFFFF}%
+	\definecolor{softrule}{HTML}{000000}%
+	\hypersetup{linkcolor=softprimary,citecolor=softprimary,urlcolor=softaccent}%
+}
+\@namedef{softcopyright@palette@macaron}{%
+	\definecolor{softprimary}{HTML}{B14D68}%
+	\definecolor{softsecondary}{HTML}{2A7D80}%
+	\definecolor{softaccent}{HTML}{A86316}%
+	\definecolor{softmuted}{HTML}{766A6D}%
+	\definecolor{softpale}{HTML}{FFF4F5}%
+	\definecolor{softrule}{HTML}{E4B8C2}%
+	\hypersetup{linkcolor=softprimary,citecolor=softprimary,urlcolor=softaccent}%
+}
+\@namedef{softcopyright@palette@morandi}{%
+	\definecolor{softprimary}{HTML}{4F6873}%
+	\definecolor{softsecondary}{HTML}{607568}%
+	\definecolor{softaccent}{HTML}{946050}%
+	\definecolor{softmuted}{HTML}{6F7471}%
+	\definecolor{softpale}{HTML}{EEF3F2}%
+	\definecolor{softrule}{HTML}{C9D4D0}%
+	\hypersetup{linkcolor=softprimary,citecolor=softprimary,urlcolor=softaccent}%
+}
+\newcommand{\softcopyright@applypalette}[1]{%
+	\ifcsname softcopyright@palette@#1\endcsname
+		\csname softcopyright@palette@#1\endcsname
+	\else
+		\PackageError{softcopyright}{未知配色 `#1'}{可用配色：default、macaron（或 macron）、morandi。}%
+	\fi
+}
+\newcommand{\UseDefaultPalette}{\softcopyright@applypalette{default}}
+\newcommand{\UseMacaronPalette}{\softcopyright@applypalette{macaron}}
+\newcommand{\UseMacronPalette}{\softcopyright@applypalette{macaron}}
+\newcommand{\UseMorandiPalette}{\softcopyright@applypalette{morandi}}
+\softcopyright@applypalette{\softcopyright@palette}
 
 \makeatother
 \endinput

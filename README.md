@@ -5,18 +5,22 @@
 
 ## 主要特性
 - 基于 `ctexart` 文档类，开箱即用的中文支持；`fontset` 自动检测（Windows / macOS / Linux 自动选用合适的系统字体）
-- 规范的封面、修订记录、目录、图目录、表目录
+- 规范的封面、修订记录、目录、图目录、表目录；目录页不重复收录“目录”项
 - 章节结构清晰，包含：
 	- 软件概述（项目背景、编写目的、适用对象、适用范围）
 	- 操作教程
 	- 总结展望
 - 章节使用 `\include` 引入：每章自动从新页开始（软著要求），并支持 `\includeonly` 单独编译某一章（大幅提速）
+- 章节文件数量不固定：可按“一章一个 `.tex` 文件”扩展，章节内部不再拆分 `.tex` 子文件
+- 操作教程章内置精简的模板能力示例，展示 PNG 截图、参数表、TikZ 流程图、框式提示、短配置和参考文献写法
 - 样式配置集中在 `softcopyright.sty`，主文件 `softcopyright-main.tex` 保留软件信息配置、文档结构与内容
+- 默认加载 `tikz` 及常用库（`arrows.meta`、`positioning`、`calc`、`fit`、`backgrounds`），可直接绘制流程图和结构图
+- 内置默认黑白、马卡龙（`macaron`，兼容 `macron` /“马克龙”写法）和莫兰迪（`morandi`）三套配色
 - `hyperref` 超链接支持：PDF 目录、交叉引用、URL 可点击跳转
 - 参考文献支持 GB/T 7714-2015 规范，内置两套方案（biblatex+biber / bibtex），切换只需改一行注释
 - `\upcite{}` 命令生成右上角参考文献标注
 - 长表格 `longtable` 支持：单元格内断行、跨页自动换页并重复表头
-- 一键编译脚本：Windows `compile.bat`、macOS `compile.command`、Linux `compile.sh`（支持双击 /“以程序运行”）、跨平台 `latexmk`
+- 一键编译脚本：Windows `compile.bat`、macOS `compile.command`、Linux `compile.sh`（支持双击 /“以程序运行”，无执行权限时可用 `sh` 启动）、跨平台 `latexmk`
 - 独立清理脚本 `clean.sh` / `clean.bat`：一键删除编译中间产物，保留 PDF 与源码
 - 适合直接用于著作权登记材料
 
@@ -81,16 +85,27 @@ compile.bat keep     # 编译 + 保留中间文件（排查错误时用）
 > 单独清理中间文件可双击 `clean.bat`。
 
 ### 一键编译（macOS）
-双击 `compile.command` 即可在“终端”中编译；结束后窗口会暂停等待回车。该文件只是入口，实际逻辑统一由 `compile.sh` 处理，因此参数与 Linux 完全一致：
+新设备、压缩包或网盘传输可能丢失执行权限，macOS 也可能保留下载隔离标记。首次运行请在项目根目录终端执行：
 
 ```sh
-./compile.command          # 编译 + 清理中间文件
-./compile.command keep     # 编译 + 保留中间文件
-./compile.command clean    # 仅清理中间文件
+sh compile.command          # 编译 + 清理中间文件
+sh compile.command keep     # 编译 + 保留中间文件
+sh compile.command clean    # 仅清理中间文件
 ```
 
+通过 `sh` 启动只需要读取权限，无需预先执行 `chmod`。脚本会恢复三个 Unix 入口的执行权限，并清理它们自身的 macOS 下载隔离标记；之后可直接双击 `compile.command`，或在终端执行 `./compile.command`。若 Finder 提示无法打开或无法验证，仍用上述 `sh compile.command` 启动一次即可。
+
 ### 一键编译（Linux，支持“以程序运行”）
-`compile.sh` 已带可执行权限。在文件管理器（GNOME Files / Dolphin / Nautilus 等）中 **右键 → “以程序运行”**（部分环境可直接双击）即可编译；脚本检测到没有终端时会自动打开终端窗口，结束后等待回车，不会一闪而过。也可以在终端执行：
+Git 中已为 `compile.sh` 记录可执行权限。若新设备或传输后的文件变为不可执行，可在项目根目录直接执行：
+
+```sh
+sh compile.sh            # 编译 PDF，成功后自动清理中间文件
+sh compile.sh keep       # 编译 PDF，保留中间文件（排查错误时用）
+sh compile.sh clean      # 仅清理中间文件
+sh clean.sh              # 单独清理中间文件
+```
+
+这种方式无需 `chmod` 或管理员权限。首次启动后脚本会自动恢复 `compile.sh`、`clean.sh` 和 `compile.command` 的执行权限，之后可在文件管理器中 **右键 → “以程序运行”**，或使用常规入口：
 
 ```sh
 ./compile.sh            # 编译 PDF，成功后自动清理中间文件
@@ -107,8 +122,7 @@ compile.bat keep     # 编译 + 保留中间文件（排查错误时用）
 ./clean.sh --all        # 彻底清理，连 PDF 一起删除
 ```
 
-> 若从文件管理器运行时提示“不受信任 / 未允许执行”，在文件属性中勾选“允许作为程序执行”，或执行一次 `chmod +x compile.sh clean.sh`。
-> 脚本会自动查找根目录下唯一的 `*-main.tex`；用 `MAIN_TEX=文件名 ./compile.sh` 可显式指定主文件。在脚本或 CI 中不希望自动弹终端时，设置 `LATEX_NO_TERM=1`。
+> 不要使用 `sudo chmod` 修改仓库文件权限。`sh` 启动方式不依赖执行位，在 `noexec` 挂载点也能启动入口脚本；项目目录仍需可写，以便生成 PDF 与中间文件。脚本会自动查找根目录下唯一的 `*-main.tex`，用 `MAIN_TEX=文件名 sh compile.sh` 可显式指定主文件。在脚本或 CI 中不希望自动弹终端时，设置 `LATEX_NO_TERM=1`。
 
 ### 跨平台编译（latexmk，推荐）
 安装 TeX Live / MacTeX 后自带 latexmk。在项目根目录终端执行：
@@ -157,6 +171,67 @@ latexmk -pvc                  # 持续监视，文件变化自动重编译（编
 | 英文等宽（代码） | Consolas | Menlo / Courier New | DejaVu Sans Mono / Liberation Mono |
 
 > 以上回退链已内置在 `softcopyright.sty` 中，无需手动修改；如某字体缺失会自动降级到下一个可用字体，不会导致编译失败。
+
+## 配色主题（马卡龙 / 莫兰迪）
+
+默认保持黑白配色，不影响已有文档。需要配色主题时，在 `softcopyright-main.tex` 中给 `softcopyright` 传入 `palette` 选项：
+
+```latex
+% 二选一
+\usepackage[palette=macaron]{softcopyright}  % 马卡龙配色
+% \usepackage[palette=morandi]{softcopyright}  % 莫兰迪配色
+```
+
+`macaron` 同时兼容 `macron`（即常见的“马克龙配色”写法）；不传选项或使用 `palette=default` 即为默认黑白配色。也可以在加载宏包后于导言区调用：
+
+```latex
+\UseMacaronPalette  % \UseMacronPalette 为等价别名
+\UseMorandiPalette
+\UseDefaultPalette
+```
+
+主题会自动应用到章节标题、PDF 链接、图表题注、代码语法高亮和代码块底色。模板提供以下语义化颜色名，可在正文的表格、TikZ 图形中直接使用：
+
+| 颜色名 | 用途 |
+| :--- | :--- |
+| `softprimary` | 一级/二级标题、目录与交叉引用链接 |
+| `softsecondary` | 三级标题 |
+| `softaccent` | URL、代码关键字 |
+| `softmuted` | 代码注释与行号 |
+| `softpale` | 浅色底，可用于 `\rowcolor{softpale}` 或图形填充 |
+| `softrule` | 边框与分隔线 |
+
+例如给表头着色：
+
+```latex
+\begin{tabular}{...}
+	\rowcolor{softpale}
+	列 1 & 列 2 \\
+	\hline
+\end{tabular}
+```
+
+## 绘图（TikZ）
+
+`softcopyright.sty` 已加载 `tikz` 和常用库，无需再次 `\usepackage{tikz}`。可直接使用主题颜色绘制流程图：
+
+```latex
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}[
+		box/.style={draw=softprimary, fill=softpale, rounded corners=2pt,
+		            minimum width=3cm, minimum height=1cm},
+		arrow/.style={-{Stealth[length=2mm]}, draw=softprimary}
+	]
+		\node[box] (input) {输入};
+		\node[box, right=1.5cm of input] (output) {输出};
+		\draw[arrow] (input) -- (output);
+	\end{tikzpicture}
+	\caption{流程示意图}
+\end{figure}
+```
+
+如需其他 TikZ 库，在 `softcopyright.sty` 的 TikZ 配置处追加 `\usetikzlibrary{库名}` 即可。
 
 ## 参考文献（GB/T 7714-2015）
 
@@ -223,6 +298,12 @@ latexmk -pvc                  # 持续监视，文件变化自动重编译（编
 - 软件名称、版本号、作者在 `softcopyright-main.tex` 中直接修改
 - `compile.bat` / `clean.bat` 请保持 ASCII（英文）内容：`cmd.exe` 按系统代码页解析批处理，UTF-8 中文会造成命令错乱
 - 如遇格式或编译问题，欢迎 issue 讨论
+
+## 使用 Agent 编写说明书
+
+根目录的 [`AGENTS.md`](AGENTS.md) 是面向编写 Agent 的项目级工程规范，Codex 等支持 `AGENTS.md` 的工具会自动读取。将该模板用于其他软件项目时，请一并保留此文件。
+
+规范明确了模板修改边界、默认 `V1.0` 版本策略、真实 PNG 截图要求、TikZ / Draw.io 图形检查、禁用句式和格式、与软件内容无关的哈希表达限制、表格与代码呈现限制，以及编译后的交付前检查。
 
 ## 版权声明
 MIT License，欢迎自由使用和修改
