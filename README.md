@@ -47,7 +47,7 @@
 ├── README.md
 ```
 
-> **主文件命名**：主文件采用 `name-main.tex` 形式（当前为 `softcopyright-main.tex`），比 `main.tex` 更易被编辑器识别，也便于同一工作区区分多个项目。Linux/macOS 脚本会自动查找根目录下唯一的 `*-main.tex`，重命名主文件后无需修改脚本；Windows 的 `compile.bat` 需同步修改顶部的 `TEXFILE` / `BASENAME` 两行。
+> **主文件命名**：主文件采用 `name-main.tex` 形式（当前为 `softcopyright-main.tex`），比 `main.tex` 更易被编辑器识别，也便于同一工作区区分多个项目。Windows、macOS 和 Linux 的编译脚本都会自动查找根目录下唯一的 `*-main.tex`，重命名主文件后无需修改脚本；存在多个主文件时，可用 `MAIN_TEX` 指定。
 
 
 
@@ -81,7 +81,14 @@ compile.bat          # 编译 + 清理中间文件
 compile.bat keep     # 编译 + 保留中间文件（排查错误时用）
 ```
 
-> 任一步骤失败会暂停并报错，且 **不会清理日志**（`softcopyright-main.log` 保留供排查）。
+`compile.bat` 会自动查找根目录下唯一的 `*-main.tex`，并兼容 `main.tex`。如需显式指定主文件：
+
+```bat
+set "MAIN_TEX=name-main.tex"
+compile.bat
+```
+
+> 任一步骤失败会暂停并报错，且 **不会清理日志**（主文件同名的 `.log` 保留供排查）。
 > 单独清理中间文件可双击 `clean.bat`。
 
 ### 一键编译（macOS）

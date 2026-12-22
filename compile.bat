@@ -9,19 +9,18 @@ setlocal
 ::    xelatex -> biber/bibtex (bibliography) -> xelatex -> xelatex
 ::  If ANY step fails, the script pauses with an error and KEEPS
 ::  all log files (never runs the cleanup), so you can inspect
-::  softcopyright-main.log to find the problem.
+::  the generated .log file to find the problem.
 ::  Requires: xelatex + biber (or bibtex) from TeX Live / MiKTeX
 ::
-::  Main file is softcopyright-main.tex. If you rename it, update
-::  TEXFILE / BASENAME below accordingly.
+::  Main file:
+::    - MAIN_TEX=name-main.tex overrides auto-detection
+::    - otherwise use the only *-main.tex in the project root
+::    - main.tex remains supported as a fallback
 ::
 ::  NOTE: keep this file ASCII-only (no Chinese). cmd.exe parses
 ::  batch files with the system codepage, and UTF-8 Chinese bytes
 ::  would corrupt the commands.
 :: ============================================================
-
-set "TEXFILE=softcopyright-main.tex"
-set "BASENAME=softcopyright-main"
 
 echo.
 echo ========================================
@@ -37,12 +36,52 @@ if errorlevel 1 (
     exit /b 1
 )
 
-:: ---------- check main file ----------
-if not exist "%TEXFILE%" (
-    echo [ERROR] %TEXFILE% not found.
-    pause
-    exit /b 1
+:: ---------- find main file ----------
+if defined MAIN_TEX goto :check_main_env
+
+set "MAIN_COUNT=0"
+set "TEXFILE="
+for %%F in (*-main.tex) do (
+    if exist "%%F" (
+        set /a MAIN_COUNT+=1
+        set "TEXFILE=%%F"
+    )
 )
+
+if "%MAIN_COUNT%"=="1" goto :main_found
+if %MAIN_COUNT% GTR 1 goto :multiple_main
+if exist "main.tex" (
+    set "TEXFILE=main.tex"
+    goto :main_found
+)
+goto :missing_main
+
+:check_main_env
+if not exist "%MAIN_TEX%" goto :env_main_missing
+set "TEXFILE=%MAIN_TEX%"
+goto :main_found
+
+:multiple_main
+echo [ERROR] Multiple *-main.tex files were found in the project root.
+echo         Set MAIN_TEX to choose one, for example:
+echo         set "MAIN_TEX=name-main.tex" ^&^& compile.bat
+pause
+exit /b 1
+
+:env_main_missing
+echo [ERROR] MAIN_TEX file not found: %MAIN_TEX%
+pause
+exit /b 1
+
+:missing_main
+echo [ERROR] No *-main.tex or main.tex file was found.
+echo         Run compile.bat from the project root.
+pause
+exit /b 1
+
+:main_found
+for %%F in ("%TEXFILE%") do set "BASENAME=%%~nF"
+echo Main file: %TEXFILE%
 
 :: ---------- pass 1 ----------
 echo [1/5] First pass (generating aux/toc/bcf) ...
