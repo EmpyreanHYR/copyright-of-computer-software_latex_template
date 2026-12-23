@@ -1,0 +1,53 @@
+软件全称：
+
+软件简称（如无简称请留空，不要填写“无”）：
+
+版本号：V1.0
+
+软件分类【应用软件 / 嵌入式软件 / 中间件 / 操作系统】：
+
+软件说明（用户自行选择）：【原创 / 修改（含翻译软件、合成软件）】
+
+开发方式（用于自行选择）：【单独开发 / 合作开发 / 委托开发 / 下达任务开发】
+
+开发完成日期：
+
+发表状态：【未发表 / 已发表】
+
+开发的硬件环境（50字符）：
+例如（每一分号为一示例）：Intel i7-12700 CPU，RTX 3060显卡，32GB内存，1TB SSD；Intel Core i7-12700 CPU，NVIDIA GeForce RTX 3060显卡，32GB DDR4内存；Intel Core i5-12400F CPU，NVIDIA GeForce RTX 3060显卡，16GB内存，512GB SSD
+
+运行的硬件环境（50字符）：
+例如（每一分号为一示例）：支持微信客户端的智能手机（Android 9.0及以上，iOS 18.0及以上）；Intel Core i5-10400 CPU，Intel UHD Graphics 630集成显卡，16GB内存；支持微信客户端的智能手机，屏幕分辨率720×1280及以上，运行内存2GB及以上，可用存储1GB及以上
+
+开发该软件的操作系统（50字符）：
+例如（每一分号为一示例）：Windows 10专业版
+
+软件开发环境 / 开发工具（50字符）：
+例如：微信开发者工具，Visual Studio 2022，CLion；Visual Studio 2022，JetBrains Rider，PyCharm，FastAPI；微信开发者工具，GoLand，Visual Studio Code，Git；Visual Studio 2022，.NET Framework 4.8，CMake，MSBuild
+
+该软件的运行平台 / 操作系统（50字符）：
+例如（每一分号为一示例）：微信客户端，Android系统，iOS系统；Windows 10/11 专业版，Windows桌面应用
+
+软件运行支撑环境 / 支持软件（50字符）：
+例如（每一分号为一示例）：微信小程序基础库，GCC编译器运行时；.NET Desktop Runtime 6.0，Python 3.9运行环境；.NET Framework 4.8运行时，Visual C++ 2015-2022可再发行组件
+
+编程语言：
+可选：Assembly language，C，C#，C++，Delphi/Object Pascal，Go，HTML，Java，JavaScript，MATLAB，Objective-C，PHP，PL/SQL，Perl，Python，R，Ruby，SQL，Swift，Visual Basic，Visual Basic .Net
+上述可选不足时，可有120字符作为其他的编程语言补充，例如：Vue.js，TypeScript，WXML，WXSS
+
+源程序量：XXXX行
+此处应为有效源码行数，不包含注释。推荐使用配套工具进行源程序量统计以及程序鉴别材料的整理。
+
+开发目的：
+例如：提升电力设备巡检运维管理效率；提供磁感线动态仿真演示与分析工具；实现柔性蛇体动力学仿真与可视化分析
+
+面向领域 / 行业：
+例如：电力运维与设备管理领域；物理仿真与教育领域；机械仿真与动力学分析领域
+
+软件的主要功能（500~1300字符）：
+
+软件的技术特点：
+可选：APP，游戏软件，教育软件，金融软件，医疗软件，地理信息软件，云计算软件，信息安全软件，大数据软件，人工智能软件，VR 软件，5G 软件，小程序，物联网软件，智慧城市软件
+除可选的选项之后，还需要提供100字符的说明。
+例如：（选）智慧城市软件 （填）基于C#语言与WPF框架开发桌面交互式仿真界面，后台采用Python结合FastAPI框架提供高性能磁场计算与数据服务，支持实时渲染与实验报告生成。 （选）小程序 （填）前后端分离架构，基于微信原生小程序（WXML/JavaScript）框架开发，充分利用小程序组件化和生命周期特性，后端采用Go语言框架提供RESTful数据接口
